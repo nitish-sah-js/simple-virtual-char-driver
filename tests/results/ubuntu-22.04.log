@@ -1,0 +1,78 @@
+### Inside VM: 5.15.0-208-generic
+== Load
+PASS: module loading
+PASS: lsmod lists the module
+PASS: device number registered in /proc/devices
+PASS: device node /dev/simple_char exists
+crw-------    1 0        0         241,   0 Dec 13 14:16 /dev/simple_char
+== Edge, error and concurrency tests
+PASS: empty buffer read returns EOF
+PASS: invalid device path gives ENOENT
+PASS: maximum-size write and read back
+PASS: oversized write is accepted partially (1024 bytes)
+PASS: write to a full buffer gives ENOSPC
+PASS: zero-length write returns 0
+PASS: zero-length write did not clear the buffer
+PASS: device can be opened twice at once
+PASS: write through first descriptor
+PASS: read after write on the same descriptor is EOF
+PASS: partial read returns the first bytes
+PASS: next partial read continues from the offset
+PASS: then EOF
+PASS: lseek from the end
+PASS: negative seek gives EINVAL
+PASS: seek past the message gives EINVAL
+PASS: second descriptor overwrites
+PASS: write beyond a shortened message zero-fills the gap
+PASS: write from an invalid pointer gives EFAULT
+PASS: write that faults half way gives EFAULT
+PASS: failed writes left the message unchanged
+PASS: read into an invalid pointer gives EFAULT
+PASS: read that faults half way never overruns
+PASS: concurrent appends: every record intact, none lost
+PASS: concurrent readers never see a half-written message
+edge_tests: 0 failure(s)
+PASS: edge_tests
+== User programs
+Wrote 12 of 12 bytes
+PASS: writer stores text
+Data: Hello kernel
+Read 12 bytes
+PASS: reader returns the same text
+Sent    : Character driver round-trip test
+Received: Character driver round-trip test
+PASS
+PASS: test_client round trip
+PASS: echo and cat work
+== Unload while open
+PASS: rmmod refused while device is open
+== Unload
+PASS: module unloading
+PASS: no module, device number, node or class left
+== Repeated load and unload (20 times)
+PASS: 20 load/unload cycles
+PASS: nothing left after the cycles
+== Kernel log
+PASS: kernel log still holds this whole run
+PASS: log shows load and unload
+PASS: no kernel errors in the log
+
+RESULT: 17 passed, 0 failed
+== Failed initialisation must undo its own steps
+PASS: failed init released its device number
+[    2.113717] simple_dup: class_create failed: -17
+[    2.177102] simple_dup: class_create failed: -17
+== Log sample from the first load
+[    1.055864] simple_char: loading out-of-tree module taints kernel.
+[    1.055909] simple_char: module verification failed: signature and/or required key missing - tainting kernel
+[    1.059163] simple_char: loaded: major 241, minor 0, buffer 1024 bytes
+[    1.066470] simple_char: device opened
+[    1.066532] simple_char: device closed
+[    1.066855] simple_char: device opened
+[    1.066861] simple_char: device closed
+[    1.066864] simple_char: device opened
+[    1.066866] simple_char: device closed
+[    1.067891] simple_char: device opened
+[    1.068420] simple_char: device closed
+[    1.068426] simple_char: device opened
+VM-EXIT-STATUS=0

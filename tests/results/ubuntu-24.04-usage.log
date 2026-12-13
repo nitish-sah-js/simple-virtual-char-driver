@@ -1,0 +1,104 @@
+=== STAGE 1: 6.8.0-155-generic, user tester, init systemd
+$ make
+make -C driver
+make[1]: Entering directory '/home/tester/simple-virtual-char-driver/driver'
+make -C /lib/modules/6.8.0-155-generic/build M=/home/tester/simple-virtual-char-driver/driver modules
+make[2]: Entering directory '/usr/src/linux-headers-6.8.0-155-generic'
+warning: the compiler differs from the one used to build the kernel
+  The kernel was built by: x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+  You are using:           gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+  CC [M]  /home/tester/simple-virtual-char-driver/driver/simple_char.o
+  MODPOST /home/tester/simple-virtual-char-driver/driver/Module.symvers
+  CC [M]  /home/tester/simple-virtual-char-driver/driver/simple_char.mod.o
+  LD [M]  /home/tester/simple-virtual-char-driver/driver/simple_char.ko
+  BTF [M] /home/tester/simple-virtual-char-driver/driver/simple_char.ko
+Skipping BTF generation for /home/tester/simple-virtual-char-driver/driver/simple_char.ko due to unavailability of vmlinux
+make[2]: Leaving directory '/usr/src/linux-headers-6.8.0-155-generic'
+make[1]: Leaving directory '/home/tester/simple-virtual-char-driver/driver'
+cc -Wall -Wextra -O2  -o userspace/writer userspace/writer.c
+cc -Wall -Wextra -O2  -o userspace/reader userspace/reader.c
+cc -Wall -Wextra -O2  -o userspace/test_client userspace/test_client.c
+cc -Wall -Wextra -O2  -o tests/edge_tests tests/edge_tests.c
+--- by hand
+$ sudo insmod driver/simple_char.ko
+sudo: unable to resolve host vm: Temporary failure in name resolution
+$ lsmod | grep simple_char
+simple_char            16384  0
+$ udevadm settle; ls -l /dev/simple_char
+crw------- 1 root root 241, 0 Dec 13 16:19 /dev/simple_char
+$ sudo ./userspace/writer "Hello kernel"
+sudo: unable to resolve host vm: Temporary failure in name resolution
+Wrote 12 of 12 bytes
+$ sudo ./userspace/reader
+sudo: unable to resolve host vm: Temporary failure in name resolution
+Data: Hello kernel
+Read 12 bytes
+$ sudo ./userspace/test_client
+sudo: unable to resolve host vm: Temporary failure in name resolution
+Sent    : Character driver round-trip test
+Received: Character driver round-trip test
+PASS
+$ sudo dmesg | grep "simple_char: loaded"
+sudo: unable to resolve host vm: Temporary failure in name resolution
+[    4.090745] simple_char: loaded: major 241, minor 0, buffer 1024 bytes
+$ sudo rmmod simple_char
+sudo: unable to resolve host vm: Temporary failure in name resolution
+$ ! lsmod | grep simple_char && [ ! -e /dev/simple_char ]
+$ sudo bash tests/test_driver.sh | tail -1
+sudo: unable to resolve host vm: Temporary failure in name resolution
+RESULT: 17 passed, 0 failed
+--- permanent install
+$ sudo make -C /lib/modules/$(uname -r)/build M=$PWD/driver modules_install
+sudo: unable to resolve host vm: Temporary failure in name resolution
+make: Entering directory '/usr/src/linux-headers-6.8.0-155-generic'
+  INSTALL /lib/modules/6.8.0-155-generic/updates/simple_char.ko
+  SIGN    /lib/modules/6.8.0-155-generic/updates/simple_char.ko
+  DEPMOD  /lib/modules/6.8.0-155-generic
+Warning: modules_install: missing 'System.map' file. Skipping depmod.
+make: Leaving directory '/usr/src/linux-headers-6.8.0-155-generic'
+$ sudo depmod -a
+sudo: unable to resolve host vm: Temporary failure in name resolution
+$ modinfo -n simple_char
+/lib/modules/6.8.0-155-generic/updates/simple_char.ko
+$ echo simple_char | sudo tee /etc/modules-load.d/simple_char.conf
+sudo: unable to resolve host vm: Temporary failure in name resolution
+simple_char
+$ sudo groupadd -f simplechar
+sudo: unable to resolve host vm: Temporary failure in name resolution
+$ sudo usermod -aG simplechar $USER
+sudo: unable to resolve host vm: Temporary failure in name resolution
+$ echo 'KERNEL=="simple_char", GROUP="simplechar", MODE="0660"' | sudo tee /etc/udev/rules.d/99-simple-char.rules
+sudo: unable to resolve host vm: Temporary failure in name resolution
+KERNEL=="simple_char", GROUP="simplechar", MODE="0660"
+STAGE1-BAD=0
+=== STAGE 2: after reboot, user tester, groups: tester simplechar
+$ udevadm settle; lsmod | grep simple_char
+simple_char            16384  0
+$ ls -l /dev/simple_char
+crw-rw---- 1 root simplechar 241, 0 Dec 13 16:19 /dev/simple_char
+$ echo "hi from the shell" > /dev/simple_char
+$ cat /dev/simple_char
+hi from the shell
+$ printf "appended\n" >> /dev/simple_char
+$ cat /dev/simple_char
+hi from the shell
+appended
+$ python3 example.py
+hello from python
+$ ./userspace/test_client
+Sent    : Character driver round-trip test
+Received: Character driver round-trip test
+PASS
+--- uninstall
+$ sudo modprobe -r simple_char
+sudo: unable to resolve host vm: Temporary failure in name resolution
+$ sudo rm "$(modinfo -n simple_char)"
+sudo: unable to resolve host vm: Temporary failure in name resolution
+$ sudo rm /etc/modules-load.d/simple_char.conf /etc/udev/rules.d/99-simple-char.rules
+sudo: unable to resolve host vm: Temporary failure in name resolution
+$ sudo depmod -a
+sudo: unable to resolve host vm: Temporary failure in name resolution
+$ sudo groupdel simplechar
+sudo: unable to resolve host vm: Temporary failure in name resolution
+$ ! modinfo simple_char 2>/dev/null
+STAGE2-BAD=0

@@ -1,0 +1,15 @@
+# Kernel build output
+*.o
+*.ko
+*.mod
+*.mod.c
+*.cmd
+*.symvers
+*.order
+.tmp_versions/
+
+# User programs
+userspace/writer
+userspace/reader
+userspace/test_client
+tests/edge_tests
