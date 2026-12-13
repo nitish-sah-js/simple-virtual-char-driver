@@ -9,6 +9,19 @@ mount -t devtmpfs devtmpfs /dev
 echo 1 > /proc/sys/kernel/printk
 
 echo "### Inside VM: $(uname -r)"
+
+if grep -qw simple_shell /proc/cmdline; then
+	export PATH=$PATH:/project/userspace
+	cd /project
+	insmod driver/simple_char.ko
+	echo
+	echo "simple_char is loaded: $(ls -l /dev/simple_char)"
+	echo "Try:  writer \"hello\"   reader   test_client   cat /dev/simple_char"
+	echo "Type exit to shut the machine down."
+	# A new session with a controlling terminal, so Ctrl+C works.
+	(exec setsid cttyhack bash)
+	poweroff -f
+fi
 bash /project/tests/test_driver.sh
 status=$?
 

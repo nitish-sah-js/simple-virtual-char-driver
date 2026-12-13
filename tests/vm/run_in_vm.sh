@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Runs inside the container. The project is mounted read-only at /project.
+# Argument "shell": boot the VM with the driver loaded and give you a prompt.
 set -euo pipefail
 
 KVER=$(ls /lib/modules | sort -V | tail -1)
@@ -37,6 +38,14 @@ chmod +x $ROOT/init
 echo "### Boot the virtual machine"
 ACCEL=tcg
 [ -w /dev/kvm ] && ACCEL=kvm
+
+if [ "${1:-}" = shell ]; then
+	exec qemu-system-x86_64 \
+		-accel $ACCEL -m 512 -smp 4 -nographic -no-reboot \
+		-kernel "/boot/vmlinuz-$KVER" -initrd /tmp/initramfs.gz \
+		-append "console=ttyS0 quiet loglevel=1 panic=-1 simple_shell"
+fi
+
 timeout 600 qemu-system-x86_64 \
 	-accel $ACCEL -m 512 -smp 4 -nographic -no-reboot \
 	-kernel "/boot/vmlinuz-$KVER" -initrd /tmp/initramfs.gz \

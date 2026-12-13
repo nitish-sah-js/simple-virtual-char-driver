@@ -44,9 +44,26 @@ docker build --build-arg UBUNTU=24.04 -t simple-char-vm:24.04 tests/vm
 docker run --rm --device /dev/kvm -v "${PWD}:/project:ro" simple-char-vm:24.04
 ```
 
-It is a test run only: the machine is discarded when it finishes. To *use* the
-device yourself, install Ubuntu in VirtualBox, VMware or Hyper-V and follow the
-Ubuntu steps.
+That second command runs the tests and shuts the machine down. To **try the
+device yourself**, start the machine with a prompt instead:
+
+```powershell
+docker run -it --rm --device /dev/kvm -v "${PWD}:/project:ro" simple-char-vm:24.04 bash /opt/vm/run_in_vm.sh shell
+```
+
+The driver is already loaded and you are root:
+
+```bash
+writer "hello"
+reader
+test_client
+cat /dev/simple_char
+rmmod simple_char
+exit
+```
+
+Everything is discarded on `exit`. For a permanent setup, install Ubuntu in
+VirtualBox, VMware or Hyper-V and follow the Ubuntu steps.
 
 ---
 
